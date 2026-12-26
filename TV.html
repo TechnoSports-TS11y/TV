@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power BI Auto Slideshow (40s)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #111827;
+      color: #f9fafb;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1.25rem;
+      background-color: #1f2937;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    button {
+      padding: 0.5rem 0.9rem;
+      border: 0;
+      border-radius: 6px;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #1d4ed8;
+    }
+    button.secondary {
+      background-color: #374151;
+    }
+    button.secondary:hover {
+      background-color: #4b5563;
+    }
+    .status {
+      font-size: 0.95rem;
+      color: #d1d5db;
+    }
+    #stage {
+      width: 100vw;
+      height: calc(100vh - 56px);
+      background-color: #000000;
+    }
+    #stage:fullscreen {
+      width: 100vw;
+      height: 100vh;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="controls">
+      <button id="togglePlayBtn" onclick="togglePlay()">Pause</button>
+      <button class="secondary" onclick="nextSlide()">Next Slide</button>
+      <button onclick="goFullscreen()">Full Screen</button>
+    </div>
+    <div class="status" id="statusText">Slide 1 | Next in 40s</div>
+  </div>
+
+  <div id="stage">
+    <iframe
+      id="pbiFrame"
+      title="Power BI Slideshow"
+      src=""
+      allowFullScreen="true"
+    ></iframe>
+  </div>
+
+  <script>
+    // 1. Replace with your Power BI embed URL (without &pageName at the end)
+    const BASE_EMBED_URL = "https://app.powerbi.com/reportEmbed?reportId=3836084e-c9a2-426f-a645-7132f55c441d&autoAuth=true&ctid=9dfb84f5-5f3b-44d0-8ae1-f787c22c0daf";
+
+    // 2. Replace with your Power BI report page IDs (found in the URL when viewing each page)
+    const SLIDES = [
+      "159b7d6c4b542ceacec8",
+      "69a89d8f314995620482",
+      "f84abd5c7c37ae669b42"
+    ];
+
+    const SLIDE_DURATION_SEC = 40;
+    let currentIndex = 0;
+    let remainingSec = SLIDE_DURATION_SEC;
+    let isPlaying = true;
+
+    const frame = document.getElementById("pbiFrame");
+    const statusText = document.getElementById("statusText");
+    const togglePlayBtn = document.getElementById("togglePlayBtn");
+    const stage = document.getElementById("stage");
+
+    function buildSlideUrl(pageName) {
+      const separator = BASE_EMBED_URL.includes("?") ? "&" : "?";
+      return `${BASE_EMBED_URL}${separator}pageName=${encodeURIComponent(pageName)}`;
+    }
+
+    function showSlide(index) {
+      currentIndex = (index + SLIDES.length) % SLIDES.length;
+      frame.src = buildSlideUrl(SLIDES[currentIndex]);
+      remainingSec = SLIDE_DURATION_SEC;
+      updateStatus();
+    }
+
+    function nextSlide() {
+      showSlide(currentIndex + 1);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      togglePlayBtn.textContent = isPlaying ? "Pause" : "Play";
+      updateStatus();
+    }
+
+    function goFullscreen() {
+      if (stage.requestFullscreen) {
+        stage.requestFullscreen();
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      }
+    }
+
+    function updateStatus() {
+      const stateLabel = isPlaying ? `Next in ${remainingSec}s` : "Paused";
+      statusText.textContent = `Slide ${currentIndex + 1} of ${SLIDES.length} | ${stateLabel}`;
+    }
+
+    // Start on Slide 1 and tick every second
+    showSlide(0);
+    setInterval(() => {
+      if (!isPlaying) return;
+      remainingSec -= 1;
+      if (remainingSec <= 0) {
+        nextSlide();
+      } else {
+        updateStatus();
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
